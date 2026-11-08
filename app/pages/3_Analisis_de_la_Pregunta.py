@@ -636,6 +636,9 @@ with st.expander("Ver hallazgos completos", expanded=True):
   consolidadas: {", ".join(rurales_bajo) if rurales_bajo else "algunas comunas"} presentan menos de 1 m²/hab y
   {", ".join(rurales_sin_dato) if rurales_sin_dato else "ninguna"} no tienen catastro. Su baja densidad y bajos
   hurtos hacen que no sean comparables con la trama urbana.
+- A diferencia de delitos violentos (homicidios o armas), que sí aumentan en comunas con menos áreas 
+  verdes y más pobreza, el hurto se concentra donde hay menor pobreza (r = -0.52), lo que coincide con sectores de
+  mayor actividad comercial.
 
 **Limitaciones identificadas:**
 - El período anual no permite análisis de tendencias temporales (la serie mensual solo aporta estacionalidad).
@@ -648,8 +651,8 @@ with st.expander("Ver hallazgos completos", expanded=True):
 **Próximos pasos sugeridos:**
 - Incorporar variable de densidad poblacional como control.
 - Explorar si la relación varía según tipo de área verde (parques urbanos vs. plazas vs. áreas naturales).
-- Analizar con variable socioeconómica (pobreza SAE, ISOC, ingreso promedio) mediante correlación parcial o
-  regresión múltiple.
+- Modelar conjuntamente áreas verdes, hurtos y pobreza mediante regresión múltiple para aislar estadísticamente el
+  efecto de cada factor.
 """
     )
     st.info("Los resultados presentados corresponden a datos de muestra. Al integrar los datos reales del proyecto, "

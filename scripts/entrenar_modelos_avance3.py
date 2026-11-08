@@ -11,6 +11,7 @@ al enfoque refinado sin áreas verdes:
 """
 
 from pathlib import Path
+import joblib
 import pandas as pd
 import numpy as np
 from sklearn.preprocessing import StandardScaler, OneHotEncoder
@@ -22,6 +23,7 @@ from sklearn.metrics import mean_absolute_error, root_mean_squared_error, r2_sco
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 DATA_PROCESSED = BASE_DIR / "data" / "processed"
+MODELS_DIR = BASE_DIR / "models"
 
 
 def preparar_datasets_sin_areas_verdes():
@@ -185,14 +187,25 @@ if __name__ == "__main__":
     print(f"  - Anual comunal : {ruta_c.name} ({df_comunas.shape[0]} filas, {df_comunas.shape[1]} columnas, {df_comunas.isna().sum().sum()} nulos)")
     print(f"  - Panel mensual : {ruta_p.name} ({df_panel.shape[0]} filas, {df_panel.shape[1]} columnas, {df_panel.isna().sum().sum()} nulos)")
 
-    df_metricas, df_test_eval, _, modelo_rf, num_cols, cat_cols = entrenar_y_evaluar_modelos(df_panel)
+    df_metricas, df_test_eval, modelo_lin, modelo_rf, num_cols, cat_cols = entrenar_y_evaluar_modelos(df_panel)
+
+    # Guardar modelos y tablas de resultados en la carpeta models/
+    MODELS_DIR.mkdir(parents=True, exist_ok=True)
+    joblib.dump(modelo_lin, MODELS_DIR / "modelo_lineal.joblib")
+    joblib.dump(modelo_rf, MODELS_DIR / "modelo_random_forest.joblib")
+    df_metricas.round(4).to_csv(MODELS_DIR / "metricas_comparacion.csv", index=False)
+    df_test_eval.to_csv(MODELS_DIR / "predicciones_test.csv", index=False)
+
+    ohe_cols = list(modelo_rf.named_steps["pre"].named_transformers_["cat"].get_feature_names_out(cat_cols))
+    importancias = pd.Series(modelo_rf.named_steps["mod"].feature_importances_, index=num_cols + ohe_cols).sort_values(ascending=False)
+    importancias.reset_index().rename(columns={"index": "variable", 0: "importancia"}).round(4).to_csv(
+        MODELS_DIR / "importancia_variables_rf.csv", index=False
+    )
 
     print("\n=== 2. COMPARACIÓN DE RENDIMIENTO (TRAIN: Ene-Sep [n=468] | TEST: Oct-Dic [n=156]) ===")
     print(df_metricas.to_string(index=False, float_format=lambda x: f"{x:.3f}"))
 
     print("\n=== 3. IMPORTANCIA DE VARIABLES EN RANDOM FOREST ===")
-    ohe_cols = list(modelo_rf.named_steps["pre"].named_transformers_["cat"].get_feature_names_out(cat_cols))
-    importancias = pd.Series(modelo_rf.named_steps["mod"].feature_importances_, index=num_cols + ohe_cols).sort_values(ascending=False)
     for col, val in importancias.items():
         print(f"  {col:<35}: {val:.3f} ({val*100:.1f}%)")
 
