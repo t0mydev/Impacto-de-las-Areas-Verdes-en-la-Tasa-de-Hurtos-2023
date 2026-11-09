@@ -194,7 +194,7 @@ def plot_2_real_vs_predicho(df_test: pd.DataFrame, met: pd.DataFrame, info: dict
     axes[0].set_ylabel("Valor predicho (ŷ)")
     _leyenda_meses(axes[1], loc="lower right", fontsize=9)
 
-    fig.suptitle("Random Forest sube la explicación del 46% al 60.4% y reduce el error medio en 26%\n",
+    fig.suptitle("Random Forest sube la explicación del 45.1% al 60.4% y reduce el error medio en 24%\n",
                  x=0.01, ha="left", fontsize=13.5, fontweight="bold")
     fig.text(0.01, 0.905, f"Real vs. predicho en test (oct–dic 2023, n = {len(df_test)}, mín. 2 comunas por hoja). "
              f"Unidad: {ETIQUETA_Y.lower()}.",
@@ -371,12 +371,12 @@ def plot_7_comparacion_experimentos(met_a: pd.DataFrame, met_b: pd.DataFrame):
     colores_tipo = {"Baseline": COLOR_BASELINE, "Candidato": COLOR_GANADOR, "Ablación": "#f0a35e"}
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 5))
 
-    # A se muestra con MAE (en R² todas las barras quedan ~0.90 y no se distinguen);
-    # B con R² porque el valor negativo comunica directamente "peor que adivinar la media".
+    # A se muestra con MAE (en R² todas las barras quedan ~0.50-0.60 y se aprecian mejor en error absoluto);
+    # B con R² porque el valor cercano a cero o negativo comunica directamente la dificultad de predecir comunas no vistas.
     for ax, met, col, titulo, xlabel, fmt in [
-        (ax1, met_a, "MAE_Test", "A. Pronóstico del mes siguiente (comunas conocidas)\nTest oct–dic 2023",
+        (ax1, met_a, "MAE_Test", "A. Predicción temporal en las 52 comunas\nTest oct–dic 2023 (sin rezagos temporales)",
          "MAE: error medio absoluto (hurtos por 100 mil hab.) — menor es mejor", "{:.2f}"),
-        (ax2, met_b, "R2_CV", "B. Predecir comunas nunca vistas (pregunta de investigación)\nGroupKFold por comuna",
+        (ax2, met_b, "R2_CV", "B. Generalización a comunas nunca vistas\nGroupKFold 5-fold por comuna (12 meses)",
          "R²  (0 = igual que predecir la media; negativo = peor)", "{:.2f}"),
     ]:
         d = met.iloc[::-1]
@@ -398,8 +398,8 @@ def plot_7_comparacion_experimentos(met_a: pd.DataFrame, met_b: pd.DataFrame):
     handles = [plt.Rectangle((0, 0), 1, 1, color=c) for c in colores_tipo.values()]
     fig.legend(handles, ["Baseline (sin modelo)", "Modelo candidato", "Ablación (sin % pobreza)"],
                loc="lower center", ncol=3, frameon=False, bbox_to_anchor=(0.5, -0.04))
-    fig.suptitle("Los hurtos son muy persistentes en cada comuna, pero la estructura socio-territorial "
-                 "no permite predecir comunas nuevas", x=0.01, ha="left", fontsize=13.5, fontweight="bold")
+    fig.suptitle("El perfil socio-territorial modela el comportamiento temporal (R² = 60.4%), "
+                 "pero no predice comunas nuevas (R² ≈ 0)", x=0.01, ha="left", fontsize=13, fontweight="bold")
     fig.tight_layout(rect=(0, 0.04, 1, 0.95), w_pad=4)
     fig.savefig(FIGURES_DIR / "7_comparacion_experimentos.png", bbox_inches="tight")
     plt.close(fig)
