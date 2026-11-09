@@ -104,6 +104,50 @@ jupyter notebook
 
 ---
 
+## Avance 3 — Pobreza, estructura territorial y hurtos (modelamiento)
+
+En el Avance 3 el foco pasa de las áreas verdes a la **pobreza comunal**, con un panel mensual de 52 comunas × 12 meses (`data/processed/rm_panel_pobreza_hurtos_2023.csv`).
+
+### Ejecución
+
+```bash
+python scripts/entrenar_modelos_avance3.py            # entrena y guarda modelos/métricas en models/
+python scripts/entrenar_modelos_avance3.py --rebuild  # además regenera los CSV procesados
+python scripts/generar_graficos_avance3.py            # genera las 7 figuras en figures/avance3/
+```
+
+### Diseño experimental
+
+Para responder la pregunta del proyecto sin desvirtuar el análisis con rezagos temporales (`tasa_lag1`), los modelos se entrenan **únicamente con variables demográficas y territoriales**: `% Pobreza`, `Población`, `Latitud`, `Longitud`, `Sector` y `Clasificación de zona`.
+
+Para evitar el sobreajuste y que el Random Forest memorice comunas individuales aislándolas por su nivel de pobreza ("efecto RUT"), se regulariza con **`min_samples_leaf = 18`** (con 9 meses por comuna en entrenamiento, obliga a agrupar siempre al menos a 2 comunas distintas por hoja).
+
+- **Entrenamiento:** Enero a Septiembre 2023 ($n = 468$, 9 meses × 52 comunas).
+- **Prueba:** Octubre a Diciembre 2023 ($n = 156$, 3 meses × 52 comunas).
+- **Ablación:** Se reentrena el modelo eliminando `% Pobreza` para cuantificar su aporte neto.
+
+### Hallazgos del Modelamiento
+
+1. **Random Forest supera a la Regresión Lineal:** Sube la capacidad explicativa del $45.1\%$ ($R^2 = 0.451$, MAE = 18.96) al **$60.4\%$** ($R^2 = 0.604$, MAE = 14.37), reduciendo el error medio en un 26%.
+2. **La pobreza sí aporta valor explicativo real:** Al quitar el `% Pobreza` (prueba de ablación), el $R^2$ cae de $60.4\%$ a **$50.4\%$** (y el MAE empeora a 15.98). La pobreza explica 10 puntos porcentuales netos.
+3. **SHAP Global:** El `% Pobreza` comunal es el factor #1 de importancia (65.9%), seguido por la longitud este-oeste (11.5%) y latitud (6.7%).
+4. **Residuos y estacionalidad:** El error medio aumenta hacia fin de año (+2.0 en Octubre $\to$ +3.8 en Noviembre $\to$ +6.4 en Diciembre) por el incremento estacional de la actividad comercial.
+5. **El 40% no explicado (Limitación / Trabajo Futuro):** Los mayores errores se concentran en comunas comerciales de alto flujo (Providencia, Estación Central, Santiago Centro). Esto evidencia que las tasas per cápita del censo residencial no capturan la **población flotante**.
+
+### Figuras (`figures/avance3/`)
+
+| Archivo | Contenido |
+|---|---|
+| `1_eda_pobreza_vs_hurtos.png` | Pobreza vs tasa anual de hurtos (52 comunas) y polos comerciales |
+| `2_real_vs_predicho.png` | Real vs predicho: Regresión Lineal (45.1%) vs Random Forest (60.4%), coloreado por mes |
+| `3_grafico_residuos.png` | Residuos vs predicho y evolución del error medio mensual (Oct-Dic) |
+| `4_shap_global_beeswarm.png` | SHAP global: % Pobreza como factor #1 de impacto en el modelo |
+| `5_shap_local_acierto.png` | SHAP local de acierto: Cerro Navia (Octubre 2023, error +0.06) |
+| `6_shap_local_error.png` | SHAP local de alto error: Providencia (Octubre 2023, residuo +140.75 por flujo comercial) |
+| `7_comparacion_experimentos.png` | Síntesis metodológica de validación |
+
+---
+
 ## Descripción de las Páginas Streamlit
 
 | Página | Propósito |
