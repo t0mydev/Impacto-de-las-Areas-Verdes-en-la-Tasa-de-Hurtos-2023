@@ -1,3 +1,4 @@
-Modelo,MAE_Train,RMSE_Train,R2_Train,MAE_Test,RMSE_Test,R2_Test
-Regresión Lineal Múltiple,18.6973,27.8182,0.4329,19.3002,29.3889,0.462
-Random Forest Regressor,8.2121,11.5707,0.9019,9.5865,14.864,0.8624
+Modelo,Tipo,MAE_Train,RMSE_Train,R2_Train,MAE_Test,RMSE_Test,R2_Test
+Regresión Lineal Múltiple,Candidato,18.651,27.8516,0.4315,18.9594,29.6939,0.4508
+Random Forest Regressor,Candidato,13.8587,24.3013,0.5672,14.3727,25.2061,0.6043
+Random Forest SIN pct_pobreza,Ablación,15.4163,26.7418,0.4759,15.9833,28.218,0.504

@@ -1,0 +1,7 @@
+Modelo,Tipo,MAE_CV,RMSE_CV,R2_CV
+Baseline: media global de las otras comunas,Baseline,23.1858,38.2088,-0.0223
+Regresión Lineal: solo % pobreza,Candidato,21.9299,35.9836,0.0933
+Regresión Lineal Múltiple,Candidato,26.083,38.9609,-0.0629
+Random Forest Regressor,Candidato,22.5307,37.7115,0.0041
+Random Forest (log target),Candidato,20.6721,36.3492,0.0748
+Random Forest SIN pct_pobreza,Ablación,22.5975,38.1831,-0.0209
