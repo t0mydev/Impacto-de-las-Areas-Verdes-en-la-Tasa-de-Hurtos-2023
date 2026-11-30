@@ -89,8 +89,10 @@ st.subheader("¿Más verde significa menos hurtos?")
 # 2. CONTEXTO DEL AVANCE 1
 # ─────────────────────────────────────────────────────────────
 st.info(
-    "**Pregunta de investigación (Avance 1):** ¿Existe correlación entre los metros cuadrados de áreas verdes "
-    "y la tasa de hurtos en las comunas de la Región Metropolitana durante el año 2023?"
+    "**Evolución del proyecto:** En el **Avance 2** se evaluó la correlación entre áreas verdes y hurtos, "
+    "descartando una relación explicativa directa. A partir del **Avance 3** el modelo se refinó hacia el "
+    "impacto de la **pobreza y estructura socio-territorial** sobre las **52 comunas completas**. "
+    "La demostración predictiva final está en la página **🤖 Modelo y Predicción**."
 )
 st.markdown(
     "El diseño urbano y la distribución de los espacios públicos influyen en la calidad de vida de las ciudades. "
@@ -199,13 +201,16 @@ Usa el menú lateral (flecha **›** arriba a la izquierda) para recorrer la apl
 |---|---|
 | 📋 **Contexto y Datos** | Continuidad con el Avance 1, estructura del dataset, calidad de los datos y decisiones de limpieza. |
 | 🔬 **Análisis EDA** | Distribuciones de X e Y (análisis univariado), comparación por sector y relaciones bivariadas. |
-| 🔍 **Análisis de la Pregunta** | Correlación X–Y con filtros interactivos, mapa espacial de la RM y hallazgos preliminares. |
+| 🔍 **Análisis de la Pregunta** | Correlación X–Y con filtros interactivos, mapa espacial de la RM y hallazgos preliminares (Avance 2). |
+| 🤖 **Modelo y Predicción** | Modelo final (Random Forest), métricas (`MAE`, `RMSE`, `MAPE`, `R²`) frente a referencias base y predicción en vivo. |
 """
 )
-st.success("💡 Recomendación: recorre las páginas en orden para seguir el hilo desde los datos hasta la respuesta a la pregunta.")
+if hasattr(st, "page_link"):
+    st.page_link("pages/4_Modelo_y_Prediccion.py", label="Abrir Modelo Predictivo y Predicción en Vivo", icon="🤖")
+st.success("💡 Recomendación: para la demostración del modelo final y predicción en vivo, ve directo a **🤖 Modelo y Predicción**.")
 
 # ─────────────────────────────────────────────────────────────
 # 10. PIE DE PÁGINA
 # ─────────────────────────────────────────────────────────────
 st.divider()
-st.caption("EIN092B Visualización | Avance 2 – 2026-II | Integrantes: Vicente Paredes, Tomás Armijo, Francisca Matamala")
+st.caption("EIN092B Visualización | Presentación Final – 2026-II | Integrantes: Vicente Paredes, Tomás Armijo, Francisca Matamala")
