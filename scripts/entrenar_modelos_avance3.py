@@ -9,21 +9,20 @@ sin áreas verdes se crean solo si no existen o si se ejecuta con --rebuild:
   1. data/processed/rm_comunas_pobreza_2023.csv (52 comunas anuales, 0 nulos)
   2. data/processed/rm_panel_pobreza_hurtos_2023.csv (624 observaciones: 52 comunas x 12 meses)
 
-Diseño experimental (dos preguntas distintas, dos evaluaciones distintas):
+Diseño experimental (variables socio-territoriales puras, sin áreas verdes ni rezagos):
 
-  A) PRONÓSTICO TEMPORAL — "¿Puedo anticipar la tasa del próximo mes de una comuna conocida?"
-     - Train: Febrero a Septiembre 2023 (enero se descarta porque no tiene mes anterior).
-     - Test:  Octubre a Diciembre 2023 (pronóstico a un paso: se usa el valor real del mes previo).
-     - Se compara contra dos baselines ingenuos (persistencia y promedio histórico de la comuna),
-       porque las variables estructurales (pobreza, población, ubicación) son constantes dentro de
-       cada comuna y, por sí solas, solo permiten "recordar" el nivel de cada comuna.
-     - El mes se codifica de forma cíclica (seno/coseno): como número 1..12, un modelo de árboles
-       entrenado con meses 1..9 no puede distinguir octubre, noviembre y diciembre.
+  A) EVALUACIÓN TEMPORAL — "¿Cuánto explican la pobreza y el territorio en el último trimestre?"
+     - Train: Enero a Septiembre 2023 (n = 468, 9 meses x 52 comunas).
+     - Test:  Octubre a Diciembre 2023 (n = 156, 3 meses x 52 comunas).
+     - Referencias base exigidas para comparación equivalente sobre Test:
+       (i) predicción constante igual a la media de Y en entrenamiento;
+       (ii) regresión lineal simple con una sola característica (% pobreza).
+     - Random Forest regularizado con min_samples_leaf = 18 (mínimo 2 comunas completas por hoja)
+       para evitar que memorice comunas individuales por su % de pobreza ("efecto RUT").
 
   B) GENERALIZACIÓN ENTRE COMUNAS — "¿La pobreza y la estructura territorial explican el nivel
-     de hurtos de una comuna que el modelo nunca vio?" (la pregunta de investigación)
+     de hurtos de una comuna que el modelo nunca vio?"
      - GroupKFold (5 folds) agrupando por comuna: ninguna comuna aparece en train y test a la vez.
-     - Solo variables estructurales + estacionalidad (sin rezagos de la propia comuna).
 
   Ablación: en ambos experimentos se reentrena el Random Forest SIN pct_pobreza para medir
   cuánto aporta realmente la pobreza.
@@ -176,17 +175,27 @@ def construir_rf(features_num, max_depth=5, min_samples_leaf=4, log_target: bool
     return Pipeline([("pre", _preprocesador(features_num, escalar=False)), ("mod", rf)])
 
 
+def mape_seguro(y_true, y_pred) -> float:
+    """MAPE (%) sobre observaciones con y > 0 para evitar división por cero en comunas rurales."""
+    y_arr = np.asarray(y_true, dtype=float)
+    p_arr = np.asarray(y_pred, dtype=float)
+    mask = y_arr > 0
+    return float(np.mean(np.abs((y_arr[mask] - p_arr[mask]) / y_arr[mask])) * 100.0)
+
+
 def _metricas(nombre, tipo, y_tr, p_tr, y_te, p_te):
     fila = {"Modelo": nombre, "Tipo": tipo}
     if y_tr is not None:
         fila.update(
             MAE_Train=mean_absolute_error(y_tr, p_tr),
             RMSE_Train=root_mean_squared_error(y_tr, p_tr),
+            MAPE_Train=mape_seguro(y_tr, p_tr),
             R2_Train=r2_score(y_tr, p_tr),
         )
     fila.update(
         MAE_Test=mean_absolute_error(y_te, p_te),
         RMSE_Test=root_mean_squared_error(y_te, p_te),
+        MAPE_Test=mape_seguro(y_te, p_te),
         R2_Test=r2_score(y_te, p_te),
     )
     return fila
@@ -236,6 +245,12 @@ def experimento_a_pronostico(df: pd.DataFrame):
 
     mejores = {"max_depth": MAX_DEPTH_RF, "min_samples_leaf": MIN_SAMPLES_LEAF_RF}
 
+    # Referencias simples exigidas para comparación equivalente (media de train y regresión de 1 variable)
+    modelo_media = DummyRegressor(strategy="mean").fit(X_train, y_train)
+    modelo_simple = Pipeline([("pre", StandardScaler()), ("mod", LinearRegression())]).fit(
+        df.loc[train_mask, ["pct_pobreza"]], y_train
+    )
+
     modelo_lineal = construir_lineal(FEATURES_NUM_A).fit(X_train, y_train)
     modelo_rf = construir_rf(FEATURES_NUM_A, **mejores).fit(X_train, y_train)
 
@@ -244,6 +259,11 @@ def experimento_a_pronostico(df: pd.DataFrame):
     rf_sin_pob = construir_rf(feats_sin_pob, **mejores).fit(df.loc[train_mask, feats_sin_pob + FEATURES_CAT], y_train)
 
     resultados = [
+        _metricas("Referencia: media de entrenamiento", "Baseline",
+                  y_train, modelo_media.predict(X_train), y_test, modelo_media.predict(X_test)),
+        _metricas("Referencia: regresión simple (% pobreza)", "Baseline",
+                  y_train, modelo_simple.predict(df.loc[train_mask, ["pct_pobreza"]]),
+                  y_test, modelo_simple.predict(df.loc[test_mask, ["pct_pobreza"]])),
         _metricas("Regresión Lineal Múltiple", "Candidato",
                   y_train, modelo_lineal.predict(X_train), y_test, modelo_lineal.predict(X_test)),
         _metricas("Random Forest Regressor", "Candidato",
@@ -260,13 +280,23 @@ def experimento_a_pronostico(df: pd.DataFrame):
     clave_ganador = "rf" if nombre_ganador.startswith("Random") else "lineal"
 
     df_test_eval = df.loc[test_mask, ["cut", "comuna", "sector", "fecha", "mes", "pct_pobreza", TARGET]].copy()
+    df_test_eval["pred_media"] = modelo_media.predict(X_test).round(2)
+    df_test_eval["pred_reg_simple"] = modelo_simple.predict(df.loc[test_mask, ["pct_pobreza"]]).round(2)
     df_test_eval["pred_lineal"] = modelo_lineal.predict(X_test).round(2)
     df_test_eval["pred_rf"] = modelo_rf.predict(X_test).round(2)
     df_test_eval["pred_ganador"] = df_test_eval[f"pred_{clave_ganador}"]
     df_test_eval["residuo_ganador"] = (df_test_eval[TARGET] - df_test_eval["pred_ganador"]).round(2)
     df_test_eval["error_abs_ganador"] = df_test_eval["residuo_ganador"].abs()
 
-    info = {"ganador": nombre_ganador, "clave_ganador": clave_ganador, "hiperparametros_rf": mejores}
+    info = {
+        "ganador": nombre_ganador,
+        "clave_ganador": clave_ganador,
+        "hiperparametros_rf": mejores,
+        "y_train_mean": float(y_train.mean()),
+        "n_train": int(len(y_train)),
+        "n_test": int(len(y_test)),
+        "n_test_ceros": int((y_test == 0).sum()),
+    }
     return df_metricas, df_test_eval, modelo_lineal, modelo_rf, info
 
 
@@ -303,7 +333,7 @@ def experimento_b_generalizacion(df: pd.DataFrame):
         df_pred[f"pred_{nombre}"] = pred.round(2)
 
     df_metricas = pd.DataFrame(resultados).rename(
-        columns={"MAE_Test": "MAE_CV", "RMSE_Test": "RMSE_CV", "R2_Test": "R2_CV"}
+        columns={"MAE_Test": "MAE_CV", "RMSE_Test": "RMSE_CV", "MAPE_Test": "MAPE_CV", "R2_Test": "R2_CV"}
     )
     return df_metricas, df_pred, mejores_b
 
@@ -344,9 +374,9 @@ if __name__ == "__main__":
     )
 
     fmt = lambda x: f"{x:.3f}"
-    print("\n=== A. PRONÓSTICO TEMPORAL (TRAIN: Feb-Sep [n=416] | TEST: Oct-Dic [n=156]) ===")
+    print(f"\n=== A. EVALUACIÓN TEMPORAL (TRAIN: Ene-Sep [n={info['n_train']}] | TEST: Oct-Dic [n={info['n_test']}]) ===")
     print(met_a.to_string(index=False, float_format=fmt))
-    print(f"\n  Hiperparámetros RF (validación temporal meses 8-9): {info['hiperparametros_rf']}")
+    print(f"\n  Hiperparámetros RF: {info['hiperparametros_rf']} | MAPE excluye {info['n_test_ceros']} registros con y=0 en Test")
     print(f"  Modelo ganador (menor MAE test entre candidatos): {info['ganador']}")
 
     print("\n=== B. GENERALIZACIÓN A COMUNAS NO VISTAS (GroupKFold por comuna, n=624) ===")
