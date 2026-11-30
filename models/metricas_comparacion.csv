@@ -1,4 +1,6 @@
-Modelo,Tipo,MAE_Train,RMSE_Train,R2_Train,MAE_Test,RMSE_Test,R2_Test
-Regresión Lineal Múltiple,Candidato,18.651,27.8516,0.4315,18.9594,29.6939,0.4508
-Random Forest Regressor,Candidato,13.8587,24.3013,0.5672,14.3727,25.2061,0.6043
-Random Forest SIN pct_pobreza,Ablación,15.4163,26.7418,0.4759,15.9833,28.218,0.504
+Modelo,Tipo,MAE_Train,RMSE_Train,MAPE_Train,R2_Train,MAE_Test,RMSE_Test,MAPE_Test,R2_Test
+Referencia: media de entrenamiento,Baseline,22.4175,36.9389,75.3156,0.0,23.7239,40.2899,66.0774,-0.0111
+Referencia: regresión simple (% pobreza),Baseline,20.0598,31.9563,64.7826,0.2516,20.6597,34.9,54.722,0.2413
+Regresión Lineal Múltiple,Candidato,18.651,27.8516,54.1591,0.4315,18.9594,29.6939,44.8572,0.4508
+Random Forest Regressor,Candidato,13.8587,24.3013,39.6477,0.5672,14.3727,25.2061,33.4479,0.6043
+Random Forest SIN pct_pobreza,Ablación,15.4163,26.7418,43.3073,0.4759,15.9833,28.218,35.7806,0.504
